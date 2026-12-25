@@ -235,6 +235,24 @@ class TestMandaBemMCP(unittest.TestCase):
         self.assertEqual(res["preflight"], "inconclusivo")
         self.assertEqual(res["motivo"], "preflight_inconclusivo")
 
+    def test_gerar_envio_preflight_so_aprova_com_nao_encontrado(self):
+        """Falha de rede ou de credencial chega como sucesso=False e não prova que o envio não existe."""
+        respostas = {
+            "queda de rede": {"sucesso": False, "erro": "Falha de comunicação HTTP: URLError: timed out"},
+            "chave recusada": {"sucesso": False, "erro": "Plataforma não autorizada"},
+            "sem mensagem": {"sucesso": False},
+            "sucesso vazio": {"sucesso": True},
+        }
+        for caso, resposta in respostas.items():
+            with self.subTest(caso=caso):
+                client = MandaBemClient(self.mock_pid, self.mock_chave, transport_fn=lambda r, p: resposta)
+                res = client.gerar_envio({
+                    "ref_id": "ped-falha",
+                    "produtos": [{"nome": "Item Teste", "quantidade": 1, "preco": 10.0}],
+                })
+                self.assertEqual(res.get("preflight"), "inconclusivo")
+                self.assertFalse(res["sucesso"])
+
     def test_gerar_envio_modo_seco_sem_flags_internas(self):
         """Modo seco aprovado: não posta na API e limpa chaves internas dry_run/confirmar do payload."""
         chamadas = []

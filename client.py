@@ -290,19 +290,10 @@ class MandaBemClient:
             sucesso_flag = res_dict.get("sucesso")
             msg_erro = str(res_dict.get("erro") or res_dict.get("error") or res_dict.get("mensagem") or "").lower()
 
-            if (sucesso_flag in (False, "false", "0")) and (
-                "não" in msg_erro
-                or "inexistente" in msg_erro
-                or "encontrad" in msg_erro
-                or "nenhum" in msg_erro
-            ):
-                preflight_ok = True
-            elif sucesso_flag in (True, "true") and not dados and not envio_id:
-                preflight_ok = True
-            elif not envio_id and sucesso_flag in (False, "false"):
-                preflight_ok = True
-            else:
-                preflight_ok = False
+            # Só "não encontrado" aprova: falha de rede e chave recusada também voltam com sucesso=False
+            preflight_ok = sucesso_flag in (False, "false", "0") and any(
+                termo in msg_erro for termo in ("encontrad", "inexistente", "não existe", "nao existe", "nenhum envio")
+            )
         except Exception:
             preflight_ok = False
 
